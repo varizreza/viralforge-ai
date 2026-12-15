@@ -95,7 +95,7 @@ Pilihan awal:
 - **OpenRouter** — pilih model yang memiliki label `:free` atau gunakan `openrouter/free`. Model gratis dibatasi; batas free model dapat berubah dan permintaan gagal juga dapat mengonsumsi kuota.
 - **Custom OpenAI-compatible** — untuk gateway HTTPS kompatibel. Endpoint lokal `localhost` tidak dapat diakses oleh Supabase Edge Function yang berjalan di cloud.
 
-Setelah provider tersimpan, buka setiap kartu agent → Edit → pilih provider. Agent dapat menggunakan provider/model yang berbeda. Jalankan urutan agent dari AI Content Studio.
+Setelah provider tersimpan, buka Agent Hub. Pada kartu koneksi Secure, klik **Gunakan Gemini untuk semua agent** (atau nama provider lain) untuk menautkan satu koneksi ke seluruh agent sekaligus. Koneksi tersebut juga menjadi pilihan default saat membuat agent baru. Pengaturan provider per agent tetap dapat diubah melalui tombol Edit. Jalankan urutan agent dari AI Content Studio.
 
 **Penting:** jangan pilih model berbayar pada provider yang memiliki billing aktif bila targetmu tetap Rp0. Label “free only” pada aplikasi hanya label pengelolaan, bukan pengunci billing provider. Selalu periksa usage/billing, dan jangan memasukkan metode pembayaran bila tidak ingin beralih ke layanan berbayar.
 
