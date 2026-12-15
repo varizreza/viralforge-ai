@@ -33,4 +33,5 @@ for filename, patterns in targets.items():
 summary = "\n".join(out)
 summary = summary[:55000]
 Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(summary)
-print(f"Wrote source inspection summary ({len(summary)} chars)")\nprint(summary)
+print(f"Wrote source inspection summary ({len(summary)} chars)")
+print(summary)
