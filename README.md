@@ -1,66 +1,129 @@
 # ViralForge AI — Creator Workspace
 
-ViralForge AI adalah starter PWA untuk riset tren, produksi konten berbantuan AI, multi-agent workflows, pengelolaan aset, kalender, distribusi, analytics, dan pencatatan monetisasi.
+PWA workspace untuk riset tren, mengelola beberapa AI agent, menyusun naskah orisinal, editing video dasar di browser, mencatat aset/lisensi, membuat antrean publikasi, dan memantau performa/pendapatan.
 
-## Repository structure
+> Build ini adalah **starter MVP**. Mode demo dapat dipakai tanpa API key. AI sungguhan memakai Supabase Edge Functions agar kunci API provider tidak disimpan di browser. Social auto-publishing, live trend ingestion, dan sinkronisasi analytics belum aktif sampai kredensial/developer approval API masing-masing ditambahkan.
 
-- `index.html`, `assets/styles.css`, `assets/icon.svg`: antarmuka PWA.
-- `assets/app.js.gz.b64`: bundel aplikasi terkompresi. Workflow GitHub Actions memulihkannya menjadi `assets/app.js` saat proses build.
-- `manifest.webmanifest`, `sw.js`: dukungan instalasi PWA dan cache shell.
-- `supabase/schema.sql`: skema penyimpanan kredensial AI terenkripsi.
-- `supabase/functions/ai-connections`: menyimpan/mengelola koneksi AI per pengguna.
-- `supabase/functions/run-agent`: menjalankan prompt ke provider yang tersambung.
+## Modul yang tersedia
 
-## Deploy ke GitHub Pages
+- Overview dashboard.
+- Trend Radar: simpan topik, niche, sumber, views, growth, engagement, dan estimasi score.
+- Niche & Tema: CRUD kategori.
+- AI Content Studio: jalankan beberapa agent secara berurutan; output agent sebelumnya diteruskan sebagai konteks agent berikutnya.
+- Agent Hub: tambah/edit/hapus agent; tiap agent dapat memakai provider dan model berbeda.
+- AI Connections: Google Gemini, Groq, OpenRouter, dan endpoint OpenAI-compatible.
+- Video Lab: trim dasar dan crop/resize 9:16, 1:1, 16:9 atau rasio asli memakai FFmpeg WebAssembly di browser.
+- Content Library: catat ide, naskah, video, footage, sumber, serta lisensi/hak penggunaan.
+- Content Calendar dan Publisher Queue.
+- Social Accounts: pencatatan kanal dan checklist integrasi; OAuth live belum aktif.
+- Analytics dan Monetization: pencatatan manual untuk data aktual dari dashboard platform.
+- Settings: Supabase, login, backup JSON, reset data lokal.
 
-1. Buka repository **Settings → Pages**.
-2. Pada **Build and deployment → Source**, pilih **GitHub Actions**.
-3. Kembali ke tab **Actions** dan pastikan workflow **Deploy ViralForge AI to GitHub Pages** berjalan sampai selesai.
-4. Setelah deploy sukses, aplikasi tersedia di:
+## Jalankan mode demo
 
-   https://varizreza.github.io/viralforge-ai/
+Jangan membuka `index.html` dengan `file://`. Jalankan server statis lokal:
 
-Workflow akan otomatis berjalan setiap ada push baru ke branch `main`.
+```bash
+python -m http.server 8080
+```
 
-## Modul aplikasi
+Buka `http://localhost:8080`.
 
-- Overview Dashboard
-- Trend Radar
-- Niche & Tema
-- AI Content Studio
-- Agent Hub
-- Video Lab
-- Content Library
-- Content Calendar
-- Auto Publisher
-- Social Accounts
-- Analytics
-- Monetization
-- Settings & Integrations
+Mode demo menyimpan data workspace di `localStorage` browser. Data lokal bukan backup cloud; gunakan tombol **Ekspor data JSON** secara berkala. Mode demo tidak memanggil AI sungguhan dan tidak menyimpan API key.
 
-## Provider AI
+## Aktifkan AI sungguhan (Supabase Free + provider AI Free Tier)
 
-Aplikasi disiapkan untuk Google Gemini API, GroqCloud, OpenRouter, dan endpoint OpenAI-compatible. Gunakan model yang provider tandai gratis dan perhatikan rate limit masing-masing akun. Tidak semua model atau provider selalu menyediakan akses API gratis.
+### 1. Buat project Supabase
 
-## Supabase setup
+1. Buat project di https://supabase.com.
+2. Buka **SQL Editor**.
+3. Jalankan isi `supabase/schema.sql`.
+4. Di Project Settings → API, salin Project URL dan publishable/anon key. Jangan pernah menaruh `service_role` key di frontend.
 
-Jalankan SQL dari `supabase/schema.sql` di Supabase SQL Editor, lalu deploy dua Edge Functions:
+Supabase Free cocok untuk eksperimen dan MVP kecil, tetapi memiliki kuota, batas ukuran database/storage, serta project dapat dijeda setelah tidak aktif. Cek dashboard Supabase untuk angka yang berlaku pada akunmu.
 
-- `ai-connections`
-- `run-agent`
+### 2. Deploy Edge Functions
 
-Set secrets berikut pada project Supabase:
+Pasang Supabase CLI, login, lalu link project:
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY` (disediakan otomatis di runtime Supabase Edge Functions)
-- `AI_KEYS_ENCRYPTION_SECRET` (buat random secret minimal 32 karakter)
+```bash
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+```
 
-Jangan commit API keys, Supabase service role key, atau encryption secret ke repository. Kunci provider AI hanya dikirim ke Edge Function dan disimpan terenkripsi di database. Aktifkan autentikasi Supabase sebelum mengelola koneksi AI.
+Buat encryption secret acak, lalu simpan sebagai secret Supabase (jangan commit secret ke Git):
 
-## Status MVP dan batasan
+```bash
+openssl rand -hex 32
+supabase secrets set AI_KEYS_ENCRYPTION_SECRET="PASTE_RANDOM_SECRET_HERE"
+```
 
-Mode demo memakai penyimpanan browser. Koneksi AI live memerlukan Supabase Auth, schema, secrets, dan Edge Functions. Video Lab menyediakan proses dasar di browser; pemrosesan video berat sebaiknya dipindahkan ke worker/server.
+Deploy functions:
 
-Trend Radar belum mengambil tren lintas platform secara real-time. Auto Publisher dan Social Accounts masih kerangka integrasi; publikasi sesungguhnya memerlukan OAuth, akses API resmi, izin, serta audit/approval sesuai kebijakan setiap platform. Analytics dan monetization belum otomatis mengambil data platform.
+```bash
+supabase functions deploy ai-connections
+supabase functions deploy run-agent
+```
 
-Gunakan konten yang dibuat sendiri atau yang memiliki izin/lisensi. Perubahan kosmetik pada video pihak lain tidak otomatis menjadikannya orisinal atau layak monetisasi.
+Functions menggunakan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari environment Supabase. Jangan menambahkan service-role key ke `index.html`, `app.js`, GitHub Pages, atau variabel frontend.
+
+### 3. Atur Auth
+
+1. Buka Authentication → Providers → Email dan pastikan Email provider aktif.
+2. Untuk produksi, aktifkan verifikasi email dan atur Site URL serta Redirect URLs sesuai URL GitHub Pages.
+3. Di aplikasi, buka **Settings & Integrations**.
+4. Masukkan Project URL dan anon/publishable key, simpan.
+5. Buat akun atau login.
+
+### 4. Hubungkan AI provider
+
+Buka **Agent Hub → Hubungkan AI**. Pilih penyedia, label, model ID, dan API key. Kunci dikirim melalui HTTPS ke Edge Function dan dienkripsi AES-GCM di backend. Frontend hanya menerima metadata koneksi.
+
+Pilihan awal:
+
+- **Google Gemini API** — AI Studio menyediakan free tier untuk model tertentu; model, kuota, wilayah, dan kebijakan data bisa berbeda. Periksa halaman Usage dan Pricing sebelum penggunaan rutin.
+- **GroqCloud** — ada Free tier/rate limits untuk model tertentu; batas tepatnya mengikuti model dan organisasi pada dashboard akun.
+- **OpenRouter** — pilih model yang memiliki label `:free` atau gunakan `openrouter/free`. Model gratis dibatasi; batas free model dapat berubah dan permintaan gagal juga dapat mengonsumsi kuota.
+- **Custom OpenAI-compatible** — untuk gateway HTTPS kompatibel. Endpoint lokal `localhost` tidak dapat diakses oleh Supabase Edge Function yang berjalan di cloud.
+
+Setelah provider tersimpan, buka setiap kartu agent → Edit → pilih provider. Agent dapat menggunakan provider/model yang berbeda. Jalankan urutan agent dari AI Content Studio.
+
+**Penting:** jangan pilih model berbayar pada provider yang memiliki billing aktif bila targetmu tetap Rp0. Label “free only” pada aplikasi hanya label pengelolaan, bukan pengunci billing provider. Selalu periksa usage/billing, dan jangan memasukkan metode pembayaran bila tidak ingin beralih ke layanan berbayar.
+
+## Deploy frontend ke GitHub Pages
+
+1. Buat repository GitHub baru, misalnya `viralforge-ai`.
+2. Upload seluruh isi folder project ini ke root repository.
+3. Pastikan branch default bernama `main`.
+4. Buka Settings → Pages, pilih **GitHub Actions** sebagai build/deployment source.
+5. Push ke `main`; workflow `.github/workflows/pages.yml` akan menerbitkan PWA.
+6. Buka URL GitHub Pages repository.
+
+Frontend statis tidak membutuhkan secret GitHub untuk AI. Supabase URL dan anon key memang konfigurasi publik; service role dan encryption secret tetap hanya berada di Supabase.
+
+## Keamanan penting
+
+- `ai_connections` mengaktifkan RLS dan tidak memberi akses tabel kepada `anon` atau `authenticated`; hanya Edge Functions menggunakan service role yang mengaksesnya.
+- Kunci AI dienkripsi AES-GCM dengan `AI_KEYS_ENCRYPTION_SECRET` sebelum disimpan.
+- Jika encryption secret hilang/berubah, kunci yang tersimpan tidak dapat didekripsi. Simpan secret tersebut dengan aman di password manager.
+- Untuk produksi, batasi CORS pada domain aplikasi, pasang rate limiting per user, pantau log, dan tambahkan prosedur rotasi key. Fungsi koneksi juga memvalidasi endpoint provider dan menolak alamat localhost/private untuk mengurangi risiko SSRF.
+- Jangan menyimpan password Facebook/YouTube/TikTok/Instagram/Threads. Gunakan OAuth resmi.
+- Jangan mengunggah ulang konten orang lain hanya karena sudah diedit. Catat sumber, izin, dan lisensi; tambahkan nilai kreatif/orisinal yang substantif.
+
+## Batas MVP saat ini
+
+- Trend Radar menerima input manual; skor adalah heuristik, bukan hasil crawling real-time. Konektor data tren resmi dapat ditambahkan kemudian.
+- Setelah tabel `user_workspaces` dibuat dari `supabase/schema.sql` dan pengguna login, niche, tren, daftar agent, draft, antrean, kanal sosial, analytics, serta catatan monetisasi akan disinkronkan ke Supabase. Konfigurasi Supabase dan session tetap berada di browser; kunci AI provider disimpan terenkripsi di tabel terpisah.
+- Video Lab mengerjakan trim/crop dasar di browser. Rendering file besar dapat lambat atau gagal karena keterbatasan RAM.
+- Publikasi langsung belum aktif. Setiap platform perlu app registration, OAuth, token, permission, serta audit/approval jika diwajibkan. Queue di aplikasi belum mengirim video ke platform.
+- AI output harus ditinjau manusia; agent fact-check tidak menggantikan pemeriksaan sumber.
+
+## Referensi resmi
+
+- Gemini API: https://ai.google.dev/gemini-api/docs/billing dan https://ai.google.dev/gemini-api/docs/pricing
+- Groq rate limits: https://console.groq.com/docs/rate-limits
+- OpenRouter free models: https://openrouter.ai/collections/free-models
+- Supabase pricing: https://supabase.com/pricing
+- TikTok Content Posting API: https://developers.tiktok.com/docs/en/content-posting-api-overview
+- YouTube Data API upload: https://developers.google.com/youtube/v3/docs/videos/insert
+- FFmpeg.wasm: https://github.com/ffmpegwasm/ffmpeg.wasm
