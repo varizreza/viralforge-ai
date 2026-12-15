@@ -1,11 +1,21 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-};
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const allowedOrigins = new Set(
+  (Deno.env.get("VIRALFORGE_ALLOWED_ORIGINS") || "https://varizreza.github.io,http://localhost:8080")
+    .split(",").map(origin => origin.trim()).filter(Boolean),
+);
+function cors(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+const json = (req: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
 function normalizeProviderBaseUrl(type: string, raw: string) {
@@ -58,7 +68,7 @@ async function userAndAdmin(req: Request) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   try {
     const { admin, user } = await userAndAdmin(req);
     if (req.method === "GET") {
@@ -66,19 +76,19 @@ Deno.serve(async (req) => {
         .select("id,type,label,model,base_url,free_only,created_at")
         .eq("user_id", user.id).order("created_at", { ascending: true });
       if (error) throw error;
-      return json({ connections: data || [] });
+      return json(req, { connections: data || [] });
     }
     if (req.method === "POST") {
-      const body = await req.json();
+      const body = await req.json(req, );
       const type = String(body.type || "");
       const label = String(body.label || "").trim();
       const model = String(body.model || "").trim();
       const apiKey = String(body.apiKey || "").trim();
-      if (!["gemini", "groq", "openrouter", "custom"].includes(type)) return json({ error: "Unsupported provider type." }, 400);
-      if (!label || !model || !apiKey || apiKey.length > 1024) return json({ error: "Label, model and API key are required." }, 400);
+      if (!["gemini", "groq", "openrouter", "custom"].includes(type)) return json(req, { error: "Unsupported provider type." }, 400);
+      if (!label || !model || !apiKey || apiKey.length > 1024) return json(req, { error: "Label, model and API key are required." }, 400);
       let baseUrl = "";
       try { baseUrl = normalizeProviderBaseUrl(type, String(body.baseUrl || "")); }
-      catch (error) { return json({ error: error instanceof Error ? error.message : "Invalid provider URL." }, 400); }
+      catch (error) { return json(req, { error: error instanceof Error ? error.message : "Invalid provider URL." }, 400); }
       const encrypted = await encryptSecret(apiKey);
       const row = {
         user_id: user.id, type, label, model,
@@ -88,16 +98,16 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.from("ai_connections").insert(row)
         .select("id,type,label,model,base_url,free_only,created_at").single();
       if (error) throw error;
-      return json(data, 201);
+      return json(req, data, 201);
     }
     if (req.method === "DELETE") {
-      const body = await req.json();
+      const body = await req.json(req, );
       const { error } = await admin.from("ai_connections").delete().eq("id", body.id).eq("user_id", user.id);
       if (error) throw error;
-      return json({ success: true });
+      return json(req, { success: true });
     }
-    return json({ error: "Method not allowed." }, 405);
+    return json(req, { error: "Method not allowed." }, 405);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected server error." }, 400);
+    return json(req, { error: error instanceof Error ? error.message : "Unexpected server error." }, 400);
   }
 });
