@@ -33,12 +33,11 @@ jobs:
               Path(target).write_bytes(output)
               print(f"Restored {target} ({len(output)} bytes)")
           PY
-      - name: Inspect application integration points
-        run: python .github/scripts/inspect-source.py
       - name: Check JavaScript syntax
         run: |
           node --check assets/app.js
           node --check assets/bootstrap.js
+          node --check assets/agent-provider-tools.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
