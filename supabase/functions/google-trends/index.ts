@@ -1,12 +1,21 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const allowedOrigins = new Set(
+  (Deno.env.get("VIRALFORGE_ALLOWED_ORIGINS") || "https://varizreza.github.io,http://localhost:8080")
+    .split(",").map(origin => origin.trim()).filter(Boolean),
+);
+function cors(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+const json = (req: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
 const allowedGeo = new Set(["ID","US","MY","SG","PH","TH","VN","GB","IN","AU","CA","JP","KR","BR","DE","FR","NL","NZ"]);
 const cache = new Map<string, { at: number; trends: unknown[] }>();
@@ -70,31 +79,31 @@ async function authenticate(req: Request) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "GET") return json({ error: "Method not allowed." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (req.method !== "GET") return json(req, { error: "Method not allowed." }, 405);
   try {
     await authenticate(req);
     const geo = (new URL(req.url).searchParams.get("geo") || "ID").toUpperCase();
-    if (!allowedGeo.has(geo)) return json({ error: "Kode wilayah belum didukung." }, 400);
+    if (!allowedGeo.has(geo)) return json(req, { error: "Kode wilayah belum didukung." }, 400);
 
     const cached = cache.get(geo);
     if (cached && Date.now() - cached.at < CACHE_MS) {
-      return json({ geo, source: "Google Trends Trending Now RSS", fetchedAt: new Date(cached.at).toISOString(), cached: true, trends: cached.trends });
+      return json(req, { geo, source: "Google Trends Trending Now RSS", fetchedAt: new Date(cached.at).toISOString(), cached: true, trends: cached.trends });
     }
 
     const response = await fetch("https://trends.google.com/trending/rss?geo=" + encodeURIComponent(geo), {
       headers: { "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8", "User-Agent": "Mozilla/5.0 (compatible; ViralForgeAI/1.0)" },
       signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) return json({ error: response.status === 429 ? "Google Trends sedang membatasi permintaan. Coba lagi beberapa menit." : "Feed Google Trends gagal diambil (HTTP " + response.status + ")." }, 502);
+    if (!response.ok) return json(req, { error: response.status === 429 ? "Google Trends sedang membatasi permintaan. Coba lagi beberapa menit." : "Feed Google Trends gagal diambil (HTTP " + response.status + ")." }, 502);
     const xml = await response.text();
-    if (!xml.includes("<rss") && !xml.includes("<feed")) return json({ error: "Respons sumber tren bukan RSS yang valid." }, 502);
+    if (!xml.includes("<rss") && !xml.includes("<feed")) return json(req, { error: "Respons sumber tren bukan RSS yang valid." }, 502);
     const trends = parseFeed(xml);
-    if (!trends.length) return json({ error: "Belum ada tren yang bisa dibaca dari feed." }, 502);
+    if (!trends.length) return json(req, { error: "Belum ada tren yang bisa dibaca dari feed." }, 502);
     const at = Date.now();
     cache.set(geo, { at, trends });
-    return json({ geo, source: "Google Trends Trending Now RSS", fetchedAt: new Date(at).toISOString(), cached: false, trends });
+    return json(req, { geo, source: "Google Trends Trending Now RSS", fetchedAt: new Date(at).toISOString(), cached: false, trends });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Gagal memuat Google Trends." }, 400);
+    return json(req, { error: error instanceof Error ? error.message : "Gagal memuat Google Trends." }, 400);
   }
 });
