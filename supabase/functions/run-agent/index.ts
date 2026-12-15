@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "Method not allowed." }, 405);
   try {
     const { admin, user } = await authenticate(req);
-    const body = await req.json(req, );
+    const body = await req.json();
     const connectionId = String(body.providerConnectionId || "");
     const model = String(body.model || "").trim();
     const systemPrompt = String(body.systemPrompt || "You are a helpful assistant.");
