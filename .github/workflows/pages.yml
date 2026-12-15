@@ -16,6 +16,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore application bundle
+        run: |
+          python - <<'PY'
+          import base64
+          import gzip
+          from pathlib import Path
+          payload = Path("assets/app.js.gz.b64").read_text().strip()
+          output = gzip.decompress(base64.b64decode(payload, validate=True))
+          Path("assets/app.js").write_bytes(output)
+          print(f"Restored assets/app.js ({len(output)} bytes)")
+          PY
+      - name: Check JavaScript syntax
+        run: node --check assets/app.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
