@@ -1,6 +1,20 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const allowedOrigins = new Set(
+  (Deno.env.get("VIRALFORGE_ALLOWED_ORIGINS") || "https://varizreza.github.io,http://localhost:8080")
+    .split(",").map(origin => origin.trim()).filter(Boolean),
+);
+function cors(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+const json = (req: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 function decodeB64(value: string) { return Uint8Array.from(atob(value), c => c.charCodeAt(0)); }
 async function decryptSecret(ciphertext: string, ivText: string) {
   const secret = Deno.env.get("AI_KEYS_ENCRYPTION_SECRET");
@@ -45,26 +59,26 @@ async function callOpenAICompatible(baseUrl: string, model: string, apiKey: stri
   return output;
 }
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (req.method !== "POST") return json(req, { error: "Method not allowed." }, 405);
   try {
     const { admin, user } = await authenticate(req);
-    const body = await req.json();
+    const body = await req.json(req, );
     const connectionId = String(body.providerConnectionId || "");
     const model = String(body.model || "").trim();
     const systemPrompt = String(body.systemPrompt || "You are a helpful assistant.");
     const prompt = String(body.prompt || "");
-    if (!connectionId || !model || !prompt) return json({ error: "Provider, model and prompt are required." }, 400);
-    if (prompt.length > 50000 || systemPrompt.length > 12000) return json({ error: "Prompt is too long." }, 413);
+    if (!connectionId || !model || !prompt) return json(req, { error: "Provider, model and prompt are required." }, 400);
+    if (prompt.length > 50000 || systemPrompt.length > 12000) return json(req, { error: "Prompt is too long." }, 413);
     const { data: connection, error } = await admin.from("ai_connections").select("type,base_url,key_ciphertext,key_iv,model")
       .eq("id", connectionId).eq("user_id", user.id).single();
-    if (error || !connection) return json({ error: "AI connection not found for this account." }, 404);
+    if (error || !connection) return json(req, { error: "AI connection not found for this account." }, 404);
     const apiKey = await decryptSecret(connection.key_ciphertext, connection.key_iv);
     const output = connection.type === "gemini"
       ? await callGemini(model, apiKey, systemPrompt, prompt)
       : await callOpenAICompatible(connection.base_url, model, apiKey, systemPrompt, prompt, connection.type);
-    return json({ output, provider: connection.type, model });
+    return json(req, { output, provider: connection.type, model });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected server error." }, 400);
+    return json(req, { error: error instanceof Error ? error.message : "Unexpected server error." }, 400);
   }
 });
