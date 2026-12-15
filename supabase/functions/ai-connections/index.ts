@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
       return json(req, { connections: data || [] });
     }
     if (req.method === "POST") {
-      const body = await req.json(req, );
+      const body = await req.json();
       const type = String(body.type || "");
       const label = String(body.label || "").trim();
       const model = String(body.model || "").trim();
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       return json(req, data, 201);
     }
     if (req.method === "DELETE") {
-      const body = await req.json(req, );
+      const body = await req.json();
       const { error } = await admin.from("ai_connections").delete().eq("id", body.id).eq("user_id", user.id);
       if (error) throw error;
       return json(req, { success: true });
