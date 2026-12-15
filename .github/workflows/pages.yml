@@ -16,19 +16,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Restore application bundle
+      - name: Restore compressed application modules
         run: |
           python - <<'PY'
           import base64
           import gzip
           from pathlib import Path
-          payload = Path("assets/app.js.gz.b64").read_text().strip()
-          output = gzip.decompress(base64.b64decode(payload, validate=True))
-          Path("assets/app.js").write_bytes(output)
-          print(f"Restored assets/app.js ({len(output)} bytes)")
+
+          modules = {
+              "assets/app.js.gz.b64": "assets/app.js",
+              "assets/bootstrap.js.gz.b64": "assets/bootstrap.js",
+          }
+          for source, target in modules.items():
+              payload = Path(source).read_text().strip()
+              output = gzip.decompress(base64.b64decode(payload, validate=True))
+              Path(target).write_bytes(output)
+              print(f"Restored {target} ({len(output)} bytes)")
           PY
       - name: Check JavaScript syntax
-        run: node --check assets/app.js
+        run: |
+          node --check assets/app.js
+          node --check assets/bootstrap.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
