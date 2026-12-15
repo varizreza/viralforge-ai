@@ -63,6 +63,7 @@ Deploy functions:
 ```bash
 supabase functions deploy ai-connections
 supabase functions deploy run-agent
+supabase functions deploy google-trends
 ```
 
 Functions menggunakan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari environment Supabase. Jangan menambahkan service-role key ke `index.html`, `app.js`, GitHub Pages, atau variabel frontend.
