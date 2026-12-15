@@ -1,0 +1,10 @@
+{
+  "name": "ViralForge AI Creator Workspace",
+  "short_name": "ViralForge AI",
+  "description": "Trend intelligence, multi-agent content studio, and social publishing workspace.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
