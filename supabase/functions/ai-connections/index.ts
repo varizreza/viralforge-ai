@@ -8,6 +8,31 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
+function normalizeProviderBaseUrl(type: string, raw: string) {
+  if (type === "gemini") return "";
+  const value = raw.trim();
+  const known: Record<string, string> = {
+    groq: "https://api.groq.com/openai/v1",
+    openrouter: "https://openrouter.ai/api/v1",
+  };
+  if (known[type]) {
+    if (value.replace(/\/$/, "") !== known[type]) throw new Error("Use the official HTTPS endpoint for this provider.");
+    return known[type];
+  }
+  if (type !== "custom") throw new Error("Unsupported provider type.");
+  const url = new URL(value);
+  const host = url.hostname.toLowerCase();
+  const blocked = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+    host.endsWith(".internal") || host === "metadata.google.internal" ||
+    /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(host) ||
+    host === "0.0.0.0" || host === "::1";
+  if (url.protocol !== "https:" || blocked || url.username || url.password || url.search || url.hash || (url.port && url.port !== "443")) {
+    throw new Error("Custom provider must be a public HTTPS endpoint on port 443. Local/private hosts are blocked.");
+  }
+  return url.toString().replace(/\/$/, "");
+}
+
 async function cryptoKey() {
   const secret = Deno.env.get("AI_KEYS_ENCRYPTION_SECRET");
   if (!secret || secret.length < 32) throw new Error("AI_KEYS_ENCRYPTION_SECRET must be at least 32 characters.");
@@ -51,11 +76,13 @@ Deno.serve(async (req) => {
       const apiKey = String(body.apiKey || "").trim();
       if (!["gemini", "groq", "openrouter", "custom"].includes(type)) return json({ error: "Unsupported provider type." }, 400);
       if (!label || !model || !apiKey || apiKey.length > 1024) return json({ error: "Label, model and API key are required." }, 400);
-      if (type !== "gemini" && !String(body.baseUrl || "").startsWith("https://")) return json({ error: "Provider base URL must use HTTPS." }, 400);
+      let baseUrl = "";
+      try { baseUrl = normalizeProviderBaseUrl(type, String(body.baseUrl || "")); }
+      catch (error) { return json({ error: error instanceof Error ? error.message : "Invalid provider URL." }, 400); }
       const encrypted = await encryptSecret(apiKey);
       const row = {
         user_id: user.id, type, label, model,
-        base_url: type === "gemini" ? "" : String(body.baseUrl).replace(/\/$/, ""),
+        base_url: baseUrl,
         free_only: Boolean(body.freeOnly), ...encrypted,
       };
       const { data, error } = await admin.from("ai_connections").insert(row)
