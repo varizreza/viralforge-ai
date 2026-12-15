@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0d12"><meta name="description" content="ViralForge AI — Trend intelligence, multi-agent content studio, dan social publishing workspace.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/styles.css">
+  <title>ViralForge AI — Creator Workspace</title>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brandmark">✦</div><div class="brandname">ViralForge AI<small>Creator intelligence</small></div></div>
+    <nav class="navgroup">
+      <div class="navlabel">Workspace</div>
+      <button class="navitem active" data-page="overview"><span class="ico">▦</span>Overview</button>
+      <button class="navitem" data-page="trends"><span class="ico">◉</span>Trend Radar</button>
+      <button class="navitem" data-page="niches"><span class="ico">◈</span>Niche & Tema</button>
+      <button class="navitem" data-page="studio"><span class="ico">✧</span>AI Content Studio</button>
+      <button class="navitem" data-page="agents"><span class="ico">⌘</span>Agent Hub</button>
+      <button class="navitem" data-page="video"><span class="ico">▣</span>Video Lab</button>
+      <button class="navitem" data-page="library"><span class="ico">▤</span>Content Library</button>
+    </nav>
+    <nav class="navgroup">
+      <div class="navlabel">Distribution</div>
+      <button class="navitem" data-page="calendar"><span class="ico">▦</span>Content Calendar</button>
+      <button class="navitem" data-page="publisher"><span class="ico">↗</span>Auto Publisher</button>
+      <button class="navitem" data-page="accounts"><span class="ico">◎</span>Social Accounts</button>
+    </nav>
+    <nav class="navgroup">
+      <div class="navlabel">Insights</div>
+      <button class="navitem" data-page="analytics"><span class="ico">⌁</span>Analytics</button>
+      <button class="navitem" data-page="monetization"><span class="ico">＄</span>Monetization</button>
+    </nav>
+    <nav class="navgroup">
+      <div class="navlabel">System</div>
+      <button class="navitem" data-page="settings"><span class="ico">⚙</span>Settings & Integrations</button>
+    </nav>
+    <div class="sidebarbottom">
+      <div class="planbox"><b>✦ Free-first workspace</b><p>Dirancang untuk memakai model AI gratis terlebih dahulu. Batas penggunaan mengikuti penyedia yang terhubung.</p><button class="btn small" data-goto="agents">Kelola AI Agent ↗</button></div>
+      <div class="userchip"><div class="avatar">VF</div><div><b>Creator Workspace</b><div class="tiny" id="authLabel">Mode demo lokal</div></div><button class="iconbtn" style="margin-left:auto" data-goto="settings" title="Settings">⚙</button></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px"><button class="iconbtn mobilemenu" id="mobileMenu">☰</button><div class="crumb">ViralForge AI <span style="color:#59657a"> / </span> <strong id="crumb">Overview</strong></div></div>
+      <div class="topright"><div class="status-pill"><span class="dot" id="modeDot"></span><span id="modeText">Demo mode</span></div><button class="iconbtn" id="quickAdd" title="Quick add">＋</button><button class="iconbtn" data-goto="settings" title="Pengaturan">⚙</button></div>
+    </header>
+    <section class="content" id="page"></section>
+  </main>
+</div>
+<div class="modalback" id="modalback"><div class="modal"><div class="modalhead"><h3 id="modalTitle">Form</h3><button class="close" id="modalClose">×</button></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="assets/app.js"></script>
+</body></html>
