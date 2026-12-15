@@ -35,7 +35,7 @@ async function callOpenAICompatible(baseUrl: string, model: string, apiKey: stri
   const root = baseUrl.replace(/\/$/, "");
   const response = await fetch(`${root}/chat/completions`, { method: "POST", headers: {
     "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json",
-    ...(type === "openrouter" ? { "HTTP-Referer": "https://viralforge-ai.app", "X-Title": "ViralForge AI" } : {}),
+    ...(type === "openrouter" ? { "HTTP-Referer": "https://varizreza.github.io/viralforge-ai/", "X-Title": "ViralForge AI" } : {}),
   }, body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }], temperature: 0.7, max_tokens: 4096 }) });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error?.message || `Provider request failed (${response.status}).`);
