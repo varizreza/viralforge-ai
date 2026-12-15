@@ -1,0 +1,10 @@
+project_id = "viralforge-ai"
+
+[functions.ai-connections]
+verify_jwt = true
+
+[functions.run-agent]
+verify_jwt = true
+
+[functions.google-trends]
+verify_jwt = true
