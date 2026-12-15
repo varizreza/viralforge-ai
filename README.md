@@ -72,7 +72,7 @@ Atur origin yang boleh memanggil Edge Functions (opsional, default sudah mengizi
 supabase secrets set VIRALFORGE_ALLOWED_ORIGINS="https://varizreza.github.io,http://localhost:8080"
 ```
 
-Untuk custom domain, ganti daftar origin dengan domain frontend milikmu. Origin hanya berisi skema + host (tanpa path `/viralforge-ai/).
+Untuk custom domain, ganti daftar origin dengan domain frontend milikmu. Origin hanya berisi skema + host (tanpa path `/viralforge-ai/`).
 
 Functions menggunakan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari environment Supabase. Jangan menambahkan service-role key ke `index.html`, `app.js`, GitHub Pages, atau variabel frontend.
 
