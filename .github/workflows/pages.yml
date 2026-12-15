@@ -33,6 +33,8 @@ jobs:
               Path(target).write_bytes(output)
               print(f"Restored {target} ({len(output)} bytes)")
           PY
+      - name: Inspect application integration points
+        run: python .github/scripts/inspect-source.py
       - name: Check JavaScript syntax
         run: |
           node --check assets/app.js
